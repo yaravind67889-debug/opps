@@ -371,6 +371,7 @@
           }).join('')}
         </div>
       `}
+    `;
 
     // Event listeners
     document.getElementById('btn-hero-play-arena')?.addEventListener('click', () => switchScreen('ARENA'));
@@ -2552,7 +2553,7 @@
   }
 
   // Global Initializer
-  document.addEventListener('DOMContentLoaded', () => {
+  function initApp() {
     // Desktop Nav tab buttons
     document.querySelectorAll('.nav-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2590,12 +2591,18 @@
     }
 
     renderApp();
-  });
+  }
 
-  // Export controller API for modal triggers
+  // Export controller API immediately so it's available for inline onclicks
   window.RedeemHub = {
     switchScreen,
     showToast,
     openAccountSwitchModal
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
 })();
