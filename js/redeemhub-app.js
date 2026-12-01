@@ -4,8 +4,10 @@
  */
 
 (function() {
-  const data = REDEEMHUB_DATA;
-  let state = data.getState();
+  const data = (typeof window !== 'undefined' && window.REDEEMHUB_DATA) 
+    ? window.REDEEMHUB_DATA 
+    : (typeof REDEEMHUB_DATA !== 'undefined' ? REDEEMHUB_DATA : null);
+  let state = data ? data.getState() : {};
 
   // Active UI Navigation State
   let currentScreen = 'STORE'; // STORE, ORDERS, ARENA, DASHBOARD, ADMIN
@@ -121,89 +123,113 @@
 
   // Render App Navigation State
   function renderApp() {
-    state = data.getState();
-    const isAdmin = data.isAdmin(state.currentUser.email);
+    try {
+      if (!data) return;
+      state = data.getState();
+      const isAdmin = data.isAdmin(state.currentUser?.email);
 
-    // Update Header Badges
-    const userRoleBadge = document.getElementById('header-role-badge');
-    if (userRoleBadge) {
-      userRoleBadge.textContent = state.currentUser.role;
-      userRoleBadge.className = `status-pill ${isAdmin ? 'completed' : 'processing'}`;
-    }
-
-    const userName = document.getElementById('header-user-name');
-    if (userName) userName.textContent = state.currentUser.name;
-
-    const sparksBadge = document.getElementById('header-sparks-badge');
-    if (sparksBadge) sparksBadge.innerHTML = `⚡ ${state.currentUser.sparks.toLocaleString()} Sparks`;
-
-    const walletBadge = document.getElementById('header-wallet-badge');
-    if (walletBadge) walletBadge.innerHTML = `₹${state.currentUser.walletBalanceInr.toLocaleString()}`;
-
-    const cartBadge = document.getElementById('header-cart-badge');
-    if (cartBadge) {
-      const count = state.cart.reduce((sum, item) => sum + item.quantity, 0);
-      cartBadge.textContent = count;
-      cartBadge.style.display = count > 0 ? 'inline-block' : 'none';
-    }
-
-    // Admin alerts top banner
-    const adminBanner = document.getElementById('top-admin-banner');
-    if (adminBanner) {
-      if (isAdmin && state.adminAlerts.filter(a => !a.isRead).length > 0) {
-        const unreadCount = state.adminAlerts.filter(a => !a.isRead).length;
-        adminBanner.classList.remove('hidden');
-        adminBanner.innerHTML = `
-          <div>🚨 <strong>Admin Alert:</strong> You have ${unreadCount} pending action(s) requiring verification.</div>
-          <button class="neo-btn btn-sm btn-purple" id="btn-banner-go-admin">Open Approvals</button>
-        `;
-        document.getElementById('btn-banner-go-admin')?.addEventListener('click', () => switchScreen('ADMIN'));
-      } else {
-        adminBanner.classList.add('hidden');
+      // Update Header Badges
+      const userRoleBadge = document.getElementById('header-role-badge');
+      if (userRoleBadge && state.currentUser) {
+        userRoleBadge.textContent = state.currentUser.role || 'USER';
+        userRoleBadge.className = `status-pill ${isAdmin ? 'completed' : 'processing'}`;
       }
-    }
 
-    // Toggle Admin Navigation Tab visibility
-    const adminNavBtns = document.querySelectorAll('.admin-nav-item');
-    adminNavBtns.forEach(btn => {
-      btn.style.display = isAdmin ? 'flex' : 'none';
-    });
+      const userName = document.getElementById('header-user-name');
+      if (userName && state.currentUser) userName.textContent = state.currentUser.name || 'User';
 
-    // Highlight Active Nav Tabs
-    document.querySelectorAll('.nav-tab-btn, .bottom-nav-link').forEach(btn => {
-      const screen = btn.getAttribute('data-screen');
-      if (screen === currentScreen) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
+      const userAvatar = document.getElementById('header-user-avatar');
+      if (userAvatar && state.currentUser) {
+        userAvatar.src = state.currentUser.avatarUrl || 'assets/ic_redeemhub_icon.png';
       }
-    });
 
-    // Render Active Screen View
-    const screenContainer = document.getElementById('screen-view-container');
-    if (!screenContainer) return;
+      const sparksBadge = document.getElementById('header-sparks-badge');
+      if (sparksBadge && state.currentUser) sparksBadge.innerHTML = `⚡ ${(state.currentUser.sparks || 0).toLocaleString()} Sparks`;
 
-    switch (currentScreen) {
-      case 'STORE':
-        renderStoreScreen(screenContainer);
-        break;
-      case 'ORDERS':
-        renderOrdersScreen(screenContainer);
-        break;
-      case 'ARENA':
-        renderArenaScreen(screenContainer);
-        break;
-      case 'DASHBOARD':
-        renderDashboardScreen(screenContainer);
-        break;
-      case 'ADMIN':
-        if (isAdmin) {
-          renderAdminScreen(screenContainer);
+      const walletBadge = document.getElementById('header-wallet-badge');
+      if (walletBadge && state.currentUser) walletBadge.innerHTML = `₹${(state.currentUser.walletBalanceInr || 0).toLocaleString()}`;
+
+      const cartBadge = document.getElementById('header-cart-badge');
+      if (cartBadge) {
+        const count = (state.cart || []).reduce((sum, item) => sum + item.quantity, 0);
+        cartBadge.textContent = count;
+        cartBadge.style.display = count > 0 ? 'inline-block' : 'none';
+      }
+
+      // Admin alerts top banner
+      const adminBanner = document.getElementById('top-admin-banner');
+      if (adminBanner) {
+        if (isAdmin && (state.adminAlerts || []).filter(a => !a.isRead).length > 0) {
+          const unreadCount = state.adminAlerts.filter(a => !a.isRead).length;
+          adminBanner.classList.remove('hidden');
+          adminBanner.innerHTML = `
+            <div>🚨 <strong>Admin Alert:</strong> You have ${unreadCount} pending action(s) requiring verification.</div>
+            <button class="neo-btn btn-sm btn-purple" id="btn-banner-go-admin">Open Approvals</button>
+          `;
+          document.getElementById('btn-banner-go-admin')?.addEventListener('click', () => switchScreen('ADMIN'));
         } else {
-          switchScreen('STORE');
-          showToast('Unauthorized: Admin access requires an admin account.', 'error');
+          adminBanner.classList.add('hidden');
         }
-        break;
+      }
+
+      // Toggle Admin Navigation Tab visibility
+      const adminNavBtns = document.querySelectorAll('.admin-nav-item');
+      adminNavBtns.forEach(btn => {
+        btn.style.display = isAdmin ? 'flex' : 'none';
+      });
+
+      // Highlight Active Nav Tabs
+      document.querySelectorAll('.nav-tab-btn, .bottom-nav-link').forEach(btn => {
+        const screen = btn.getAttribute('data-screen');
+        if (screen === currentScreen) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      // Render Active Screen View
+      const screenContainer = document.getElementById('screen-view-container');
+      if (!screenContainer) return;
+
+      switch (currentScreen) {
+        case 'STORE':
+          renderStoreScreen(screenContainer);
+          break;
+        case 'ORDERS':
+          renderOrdersScreen(screenContainer);
+          break;
+        case 'ARENA':
+          renderArenaScreen(screenContainer);
+          break;
+        case 'DASHBOARD':
+          renderDashboardScreen(screenContainer);
+          break;
+        case 'ADMIN':
+          if (isAdmin) {
+            renderAdminScreen(screenContainer);
+          } else {
+            switchScreen('STORE');
+            showToast('Unauthorized: Admin access requires an admin account.', 'error');
+          }
+          break;
+      }
+    } catch (err) {
+      console.error('Fatal renderApp error:', err);
+      const screenContainer = document.getElementById('screen-view-container');
+      if (screenContainer) {
+        screenContainer.innerHTML = `
+          <div class="neo-card" style="margin: 2rem auto; max-width: 560px; text-align: center; padding: 2rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">⚠️</div>
+            <h2 style="font-weight: 800; font-size: 1.3rem;">Unable to render ${currentScreen} view</h2>
+            <p style="font-size: 0.85rem; color: #6b7280; margin: 0.5rem 0 1.25rem 0;">${err.message || 'Unknown error'}</p>
+            <div style="display: flex; gap: 0.75rem; justify-content: center;">
+              <button class="neo-btn btn-primary" onclick="if(window.RedeemHub) window.RedeemHub.resetAndReload();">🔄 Reset Storage & Reload</button>
+              <button class="neo-btn btn-outline" onclick="if(window.RedeemHub) window.RedeemHub.switchScreen('STORE');">🛍️ Storefront</button>
+            </div>
+          </div>
+        `;
+      }
     }
   }
 
@@ -2445,43 +2471,112 @@
     }
   }
 
-  // Account Switcher Modal
+  // Account Switcher & Production Google Sign-In Modal
   function openAccountSwitchModal() {
     const modal = document.getElementById('account-modal');
     const content = document.getElementById('account-modal-content');
     if (!modal || !content) return;
 
+    const isGoogleAuth = Boolean(state.currentUser?.isGoogleAuth);
+    const isAdminUser = data.isAdmin(state.currentUser?.email);
+
     content.innerHTML = `
       <div class="modal-header">
-        <div class="modal-title">👥 Switch Demo Account</div>
+        <div class="modal-title">🔐 Account & Authentication</div>
         <button class="modal-close-btn" id="btn-close-account-modal">✕</button>
       </div>
       <div class="modal-body" style="padding: 1.5rem;">
-        <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 1.25rem;">
-          Select between Customer Mode or Primary Admin Mode to test the full suite of features:
-        </p>
 
-        <div class="neo-card interactive" style="padding: 1rem; margin-bottom: 1rem; border-color: var(--neo-purple);" id="btn-switch-admin">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-weight: 800; font-size: 1.1rem; color: var(--neo-purple);">🛡️ Primary Admin</div>
-              <div style="font-size: 0.82rem; color: #4b5563;">yaravind67889@gmail.com</div>
-              <div style="font-size: 0.75rem; color: #059669; margin-top: 0.3rem;">Full Root Access, Order Approvals, Inventory Vault</div>
+        <!-- Active User Status Card -->
+        <div class="neo-card inset-panel" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+            <img src="${state.currentUser.avatarUrl || 'assets/ic_redeemhub_icon.png'}" alt="Avatar" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid #18181B; object-fit: cover;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span style="font-weight: 800; font-size: 1.1rem;">${state.currentUser.name}</span>
+                <span class="status-pill ${isAdminUser ? 'completed' : 'processing'}">${state.currentUser.role}</span>
+              </div>
+              <div style="font-size: 0.82rem; color: #4b5563;">${state.currentUser.email}</div>
+              <div style="font-size: 0.75rem; color: ${isGoogleAuth ? '#059669' : '#d97706'}; font-weight: 600; margin-top: 0.2rem;">
+                ${isGoogleAuth ? '● Verified Google Account Session' : '● Local Sandbox Session'}
+              </div>
             </div>
-            <span class="status-pill completed">ADMIN</span>
+          </div>
+
+          <!-- Quick Balance Summary -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; border-top: 1px dashed #d1d5db; padding-top: 0.75rem; margin-top: 0.5rem;">
+            <div>
+              <div style="font-size: 0.72rem; color: #6b7280; text-transform: uppercase; font-weight: 700;">Wallet Balance</div>
+              <div style="font-weight: 800; font-family: var(--font-mono); font-size: 1.05rem; color: var(--neo-orange);">₹${(state.currentUser.walletBalanceInr || 0).toLocaleString()}</div>
+            </div>
+            <div>
+              <div style="font-size: 0.72rem; color: #6b7280; text-transform: uppercase; font-weight: 700;">Sparks Points</div>
+              <div style="font-weight: 800; font-family: var(--font-mono); font-size: 1.05rem; color: var(--neo-purple);">⚡ ${(state.currentUser.sparks || 0).toLocaleString()}</div>
+            </div>
+          </div>
+
+          ${isGoogleAuth ? `
+            <div style="margin-top: 1rem;">
+              <button class="neo-btn btn-sm btn-outline btn-block" id="btn-google-signout" style="border-color: #ef4444; color: #ef4444;">
+                🚪 Sign Out of Google
+              </button>
+            </div>
+          ` : ''}
+        </div>
+
+        ${!isGoogleAuth ? `
+          <!-- Google Sign In Button -->
+          <div style="margin-bottom: 1.5rem;">
+            <div style="font-weight: 800; font-size: 0.95rem; margin-bottom: 0.35rem;">
+              Sign in with your Google Account
+            </div>
+            <p style="font-size: 0.8rem; color: #6b7280; margin-bottom: 0.85rem;">
+              Sync your order history, voucher codes, and wallet balance with Firebase Cloud.
+            </p>
+            <button class="neo-btn btn-block" id="btn-google-signin" style="display: flex; align-items: center; justify-content: center; gap: 0.75rem; background: #ffffff; color: #18181B; border: 2.5px solid #18181B; padding: 0.75rem 1rem; box-shadow: 3px 3px 0 #121212;">
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.13C3.26 21.36 7.34 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.28c-.25-.72-.38-1.49-.38-2.28s.13-1.56.38-2.28V6.59H1.25C.45 8.19 0 10.03 0 12s.45 3.81 1.25 5.41l4.03-3.13z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.59l4.03 3.13c.95-2.83 3.6-4.97 6.72-4.97z"/>
+              </svg>
+              <span style="font-weight: 800; font-size: 0.95rem;">Continue with Google</span>
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- 1-Click Fast Sandbox Switchers -->
+        <div>
+          <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.35rem;">
+            <span>⚡</span> 1-Click Fast Sandbox Testing
+          </div>
+          <p style="font-size: 0.78rem; color: #6b7280; margin-bottom: 0.85rem;">
+            Instant role switcher for previewing Primary Admin features or Customer views:
+          </p>
+
+          <div class="neo-card interactive" style="padding: 0.85rem 1rem; margin-bottom: 0.75rem; border-color: var(--neo-purple);" id="btn-switch-admin">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <div style="font-weight: 800; font-size: 0.95rem; color: var(--neo-purple);">🛡️ Primary Admin Access</div>
+                <div style="font-size: 0.8rem; color: #4b5563;">yaravind67889@gmail.com</div>
+                <div style="font-size: 0.72rem; color: #059669; margin-top: 0.2rem;">Full Root Access, Order Approvals, Inventory Vault</div>
+              </div>
+              <span class="status-pill completed">ADMIN</span>
+            </div>
+          </div>
+
+          <div class="neo-card interactive" style="padding: 0.85rem 1rem; border-color: var(--neo-orange);" id="btn-switch-customer">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <div style="font-weight: 800; font-size: 0.95rem; color: var(--neo-orange);">👤 Customer Mode</div>
+                <div style="font-size: 0.8rem; color: #4b5563;">customer@gmail.com</div>
+                <div style="font-size: 0.72rem; color: #4b5563; margin-top: 0.2rem;">Standard Store, Vault, Speed Arena & Checkout</div>
+              </div>
+              <span class="status-pill processing">USER</span>
+            </div>
           </div>
         </div>
 
-        <div class="neo-card interactive" style="padding: 1rem; border-color: var(--neo-orange);" id="btn-switch-customer">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-weight: 800; font-size: 1.1rem; color: var(--neo-orange);">👤 Customer Mode</div>
-              <div style="font-size: 0.82rem; color: #4b5563;">alex.customer@gmail.com</div>
-              <div style="font-size: 0.75rem; color: #4b5563; margin-top: 0.3rem;">Standard Store, Vault, Mini Games & Checkout</div>
-            </div>
-            <span class="status-pill processing">USER</span>
-          </div>
-        </div>
       </div>
     `;
 
@@ -2489,6 +2584,37 @@
 
     document.getElementById('btn-close-account-modal')?.addEventListener('click', () => modal.classList.remove('open'));
 
+    // Google Sign-In Click
+    document.getElementById('btn-google-signin')?.addEventListener('click', () => {
+      showToast('Opening Google Sign-In...', 'info');
+      data.signInWithGoogle()
+        .then(result => {
+          showToast(`Signed in successfully as ${state.currentUser.name}!`, 'success');
+          modal.classList.remove('open');
+          renderApp();
+        })
+        .catch(err => {
+          console.warn('Google Auth Error:', err);
+          if (err.code === 'auth/unauthorized-domain') {
+            showDomainAuthGuidanceModal(window.location.hostname || 'your domain');
+          } else if (err.code === 'auth/popup-closed-by-user') {
+            showToast('Sign-In popup was closed.', 'info');
+          } else {
+            showToast('Google Sign-In: ' + (err.message || 'Authentication failed'), 'error');
+          }
+        });
+    });
+
+    // Google Sign-Out Click
+    document.getElementById('btn-google-signout')?.addEventListener('click', () => {
+      data.signOutGoogle().then(() => {
+        showToast('Signed out from Google account', 'info');
+        modal.classList.remove('open');
+        renderApp();
+      });
+    });
+
+    // 1-Click Fast Admin Switcher
     document.getElementById('btn-switch-admin')?.addEventListener('click', () => {
       data.switchUser('admin');
       modal.classList.remove('open');
@@ -2496,10 +2622,64 @@
       switchScreen('ADMIN');
     });
 
+    // 1-Click Fast Customer Switcher
     document.getElementById('btn-switch-customer')?.addEventListener('click', () => {
       data.switchUser('customer');
       modal.classList.remove('open');
-      showToast('Switched to Customer account (alex.customer@gmail.com)', 'info');
+      showToast('Switched to Customer account', 'info');
+      switchScreen('STORE');
+    });
+  }
+
+  // Domain Authorization Guidance Modal (for GitHub Pages / Custom Origins)
+  function showDomainAuthGuidanceModal(hostname) {
+    const modal = document.getElementById('account-modal');
+    const content = document.getElementById('account-modal-content');
+    if (!modal || !content) return;
+
+    content.innerHTML = `
+      <div class="modal-header">
+        <div class="modal-title">🛡️ Firebase Domain Authorization</div>
+        <button class="modal-close-btn" id="btn-close-domain-modal">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem;">
+        <div style="font-size: 2.5rem; text-align: center; margin-bottom: 0.5rem;">🌐</div>
+        <h3 style="font-weight: 800; font-size: 1.2rem; text-align: center;">One-Time Domain Setup Required</h3>
+        <p style="font-size: 0.85rem; color: #4b5563; margin: 0.75rem 0 1rem 0; line-height: 1.45;">
+          Firebase Google Authentication requires origin domains (like <code>${hostname}</code>) to be whitelisted in your Firebase project (<code>gen-lang-client-0207184269</code>).
+        </p>
+
+        <div class="neo-card inset-panel" style="padding: 1rem; font-size: 0.82rem; margin-bottom: 1.25rem;">
+          <strong>Quick 3-step setup in Firebase Console:</strong><br>
+          1. Go to <a href="https://console.firebase.google.com/project/gen-lang-client-0207184269/authentication/settings" target="_blank" style="color: var(--neo-orange); font-weight: 800; text-decoration: underline;">Firebase Auth Settings ↗</a><br>
+          2. Under <strong>Authorized domains</strong>, click <strong>Add domain</strong><br>
+          3. Enter <code>${hostname}</code> and click <strong>Save</strong>.
+        </div>
+
+        <p style="font-size: 0.82rem; color: #6b7280; margin-bottom: 1rem;">
+          In the meantime, you can immediately test and administer all features using the 1-click Primary Admin mode:
+        </p>
+
+        <button class="neo-btn btn-primary btn-block" id="btn-fallback-admin-click" style="margin-bottom: 0.75rem;">
+          🛡️ Continue as Primary Admin (yaravind67889@gmail.com)
+        </button>
+        <button class="neo-btn btn-outline btn-block" id="btn-fallback-cust-click">
+          👤 Continue as Customer
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btn-close-domain-modal')?.addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('btn-fallback-admin-click')?.addEventListener('click', () => {
+      data.switchUser('admin');
+      modal.classList.remove('open');
+      showToast('Switched to Primary Admin account!', 'success');
+      switchScreen('ADMIN');
+    });
+    document.getElementById('btn-fallback-cust-click')?.addEventListener('click', () => {
+      data.switchUser('customer');
+      modal.classList.remove('open');
+      showToast('Switched to Customer account!', 'info');
       switchScreen('STORE');
     });
   }
@@ -2521,7 +2701,13 @@
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-          ${state.leaderboard.map((u, i) => `
+          ${state.leaderboard.length === 0 ? `
+            <div class="neo-card inset-panel" style="padding: 1.5rem; text-align: center;">
+              <div style="font-size: 2rem;">🏆</div>
+              <div style="font-weight: 800; font-size: 1rem; margin-top: 0.5rem;">Leaderboard is Open!</div>
+              <div style="font-size: 0.82rem; color: #6b7280; margin-top: 0.25rem;">Compete in Speed Arena to be the first top performer.</div>
+            </div>
+          ` : state.leaderboard.map((u, i) => `
             <div class="neo-card inset-panel" style="padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
               <div style="display: flex; align-items: center; gap: 0.75rem;">
                 <div class="podium-rank-badge ${i === 0 ? 'rank-gold' : i === 1 ? 'rank-silver' : i === 2 ? 'rank-bronze' : ''}" style="width: 32px; height: 32px; font-size: 0.95rem;">
@@ -2548,7 +2734,11 @@
   // Navigation Switcher
   function switchScreen(screenName) {
     currentScreen = screenName;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      if (typeof window !== 'undefined' && window.scrollTo) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (e) {}
     renderApp();
   }
 
@@ -2583,11 +2773,42 @@
     });
 
     // Handle initial hash routing
-    if (window.location.hash) {
+    if (typeof window !== 'undefined' && window.location && window.location.hash) {
       const hash = window.location.hash.replace('#', '').toUpperCase();
       if (['STORE', 'ORDERS', 'ARENA', 'DASHBOARD', 'ADMIN'].includes(hash)) {
         currentScreen = hash;
       }
+    }
+
+    // Connect Firebase Auth State Listener
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+      try {
+        firebase.auth().onAuthStateChanged((user) => {
+          if (user && data && data.setGoogleUser) {
+            data.setGoogleUser(user);
+            renderApp();
+          }
+        });
+
+        firebase.auth().getRedirectResult().then((result) => {
+          if (result && result.user && data && data.setGoogleUser) {
+            data.setGoogleUser(result.user);
+            showToast(`Welcome back, ${result.user.displayName || result.user.email}!`, 'success');
+            renderApp();
+          }
+        }).catch(err => {
+          console.warn('Redirect auth result note:', err);
+        });
+      } catch (e) {
+        console.warn('Firebase auth listener note:', e);
+      }
+    }
+
+    // Connect Real-time Firestore sync
+    if (data && data.syncFirestoreData) {
+      data.syncFirestoreData(() => {
+        renderApp();
+      });
     }
 
     renderApp();
@@ -2597,7 +2818,13 @@
   window.RedeemHub = {
     switchScreen,
     showToast,
-    openAccountSwitchModal
+    openAccountSwitchModal,
+    signInWithGoogle: () => data ? data.signInWithGoogle() : Promise.reject('Data service unavailable'),
+    signOut: () => data ? data.signOutGoogle().then(() => renderApp()) : Promise.resolve(),
+    resetAndReload: () => {
+      if (data && data.resetToCleanState) data.resetToCleanState();
+      window.location.reload();
+    }
   };
 
   if (document.readyState === 'loading') {
