@@ -270,7 +270,15 @@
           <button class="neo-btn btn-sm btn-outline" id="btn-view-all-leaderboard">View All Rankings</button>
         </div>
         <div class="leaderboard-grid-podium">
-          ${state.leaderboard.slice(0, 3).map((u, idx) => `
+          ${state.leaderboard.length === 0 ? `
+            <div class="neo-card inset-panel" style="padding: 1.25rem; grid-column: 1 / -1; text-align: center;">
+              <div style="font-size: 1.75rem; margin-bottom: 0.25rem;">🏆</div>
+              <div style="font-weight: 800; font-size: 1rem;">No Top Performers Ranked Yet</div>
+              <div style="font-size: 0.85rem; color: #6b7280; margin-top: 0.25rem;">
+                Play Speed Arena mini-games or submit task proofs to earn Sparks and claim the #1 spot!
+              </div>
+            </div>
+          ` : state.leaderboard.slice(0, 3).map((u, idx) => `
             <div class="podium-card">
               <div class="podium-rank-badge ${idx === 0 ? 'rank-gold' : idx === 1 ? 'rank-silver' : 'rank-bronze'}">
                 #${idx + 1}
@@ -306,49 +314,63 @@
       </div>
 
       <!-- Products Grid -->
-      <div class="products-grid">
-        ${products.map(p => {
-          const firstVariant = p.variants[0];
-          const maxDiscount = Math.max(...p.variants.map(v => v.discountPercent));
-          const totalStock = p.variants.reduce((sum, v) => sum + v.stockCount, 0);
+      ${products.length === 0 ? `
+        <div class="neo-card" style="text-align: center; padding: 3.5rem 1.5rem; margin-top: 1rem;">
+          <div style="font-size: 3.5rem; margin-bottom: 1rem;">📦</div>
+          <h2 style="font-weight: 800; font-size: 1.4rem;">Catalog is Currently Empty</h2>
+          <p style="color: #6b7280; font-size: 0.95rem; max-width: 520px; margin: 0.5rem auto 1.5rem auto;">
+            All sample data has been completely removed. Authenticated admins can add real products, denominations, and inventory codes in the Admin Suite.
+          </p>
+          ${data.isAdmin(state.currentUser.email) ? `
+            <button class="neo-btn btn-primary" id="btn-empty-add-product">+ Add First Product</button>
+          ` : `
+            <button class="neo-btn btn-outline" id="btn-empty-refresh-store">🔄 Refresh Catalog</button>
+          `}
+        </div>
+      ` : `
+        <div class="products-grid">
+          ${products.map(p => {
+            const firstVariant = p.variants[0];
+            const maxDiscount = Math.max(...p.variants.map(v => v.discountPercent));
+            const totalStock = p.variants.reduce((sum, v) => sum + v.stockCount, 0);
 
-          return `
-            <div class="product-card">
-              <div class="product-card-hero" style="background: linear-gradient(135deg, ${p.gradientStart} 0%, ${p.gradientEnd} 100%);">
-                <div class="product-brand-icon">${p.icon}</div>
-                <div style="display: flex; gap: 0.4rem; flex-direction: column; align-items: flex-end;">
-                  <span class="product-badge-sticker">${p.badge}</span>
-                  <span class="product-badge-sticker discount">${maxDiscount}% OFF</span>
-                </div>
-              </div>
-
-              <div class="product-card-body">
-                <div>
-                  <div class="product-brand-tag">${p.brand}</div>
-                  <h3 class="product-title-text">${p.title}</h3>
-                  <div class="stock-indicator-pill ${totalStock < 10 ? 'low' : ''}">
-                    ● ${totalStock > 0 ? `${totalStock} Available in Vault` : 'Sold Out'}
+            return `
+              <div class="product-card">
+                <div class="product-card-hero" style="background: linear-gradient(135deg, ${p.gradientStart} 0%, ${p.gradientEnd} 100%);">
+                  <div class="product-brand-icon">${p.icon}</div>
+                  <div style="display: flex; gap: 0.4rem; flex-direction: column; align-items: flex-end;">
+                    <span class="product-badge-sticker">${p.badge}</span>
+                    <span class="product-badge-sticker discount">${maxDiscount}% OFF</span>
                   </div>
                 </div>
 
-                <div>
-                  <div class="product-pricing-row">
-                    <span class="price-selling">₹${firstVariant.priceInr}</span>
-                    <span class="price-mrp">₹${firstVariant.denominationInr}</span>
-                    <span style="font-size: 0.8rem; font-weight: 700; color: var(--neo-green);">Save ₹${firstVariant.denominationInr - firstVariant.priceInr}</span>
+                <div class="product-card-body">
+                  <div>
+                    <div class="product-brand-tag">${p.brand}</div>
+                    <h3 class="product-title-text">${p.title}</h3>
+                    <div class="stock-indicator-pill ${totalStock < 10 ? 'low' : ''}">
+                      ● ${totalStock > 0 ? `${totalStock} Available in Vault` : 'Sold Out'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="product-pricing-row">
+                      <span class="price-selling">₹${firstVariant.priceInr}</span>
+                      <span class="price-mrp">₹${firstVariant.denominationInr}</span>
+                      <span style="font-size: 0.8rem; font-weight: 700; color: var(--neo-green);">Save ₹${firstVariant.denominationInr - firstVariant.priceInr}</span>
+                    </div>
+                  </div>
+
+                  <div class="product-card-actions">
+                    <button class="neo-btn btn-sm btn-outline btn-add-cart" data-id="${p.id}">🛒 Add to Cart</button>
+                    <button class="neo-btn btn-sm btn-primary btn-buy-now" data-id="${p.id}">⚡ Buy Now</button>
                   </div>
                 </div>
-
-                <div class="product-card-actions">
-                  <button class="neo-btn btn-sm btn-outline btn-add-cart" data-id="${p.id}">🛒 Add to Cart</button>
-                  <button class="neo-btn btn-sm btn-primary btn-buy-now" data-id="${p.id}">⚡ Buy Now</button>
-                </div>
               </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
+            `;
+          }).join('')}
+        </div>
+      `}
 
     // Event listeners
     document.getElementById('btn-hero-play-arena')?.addEventListener('click', () => switchScreen('ARENA'));
@@ -357,6 +379,8 @@
     });
 
     document.getElementById('btn-view-all-leaderboard')?.addEventListener('click', openLeaderboardModal);
+    document.getElementById('btn-empty-add-product')?.addEventListener('click', openAddProductModal);
+    document.getElementById('btn-empty-refresh-store')?.addEventListener('click', renderApp);
 
     const searchInput = document.getElementById('search-input');
     searchInput?.addEventListener('input', (e) => {
@@ -677,6 +701,13 @@
   // 4. UPI CHECKOUT SCREEN & ROTATING UPI ACCOUNTS
   function initiateUpiOrder(product, variant, quantity, sparksDiscount, recipient) {
     const assignedUpi = data.getAssignedUpiAccount();
+    if (!assignedUpi) {
+      showToast('No active UPI receiving account configured! Admin must add a UPI VPA in Admin Suite > UPI VPAs first.', 'error');
+      if (data.isAdmin(state.currentUser.email)) {
+        setTimeout(() => switchScreen('ADMIN'), 1000);
+      }
+      return;
+    }
     const totalAmount = Math.max(1, (variant.priceInr * quantity) - sparksDiscount);
     const orderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -1224,60 +1255,90 @@
 
       <!-- Tournaments Section -->
       <div style="margin-bottom: 2rem;">
-        <h2 style="font-weight: 800; font-size: 1.4rem; margin-bottom: 1rem;">🏆 Active Tournaments</h2>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
-          ${state.tournaments.map(t => `
-            <div class="neo-card" style="padding: 1.25rem;">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                <span class="status-pill ${t.mode === 'SOLO' ? 'processing' : 'completed'}">${t.mode} TOURNAMENT</span>
-                <span style="font-family: var(--font-mono); font-weight: 800; color: var(--neo-orange); font-size: 1.1rem;">
-                  Prize: ⚡ ${t.prizePoolSparks.toLocaleString()}
-                </span>
-              </div>
-              <h3 style="font-weight: 800; font-size: 1.2rem;">${t.title}</h3>
-              <div style="font-size: 0.85rem; color: #6b7280; margin: 0.4rem 0 1rem 0;">
-                Room Code: <strong>${t.roomCode}</strong> • Slots: ${t.enrolledCount}/${t.maxSlots} enrolled
-              </div>
-              <div style="background: #e5e7eb; height: 10px; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--neo-border); margin-bottom: 1rem;">
-                <div style="background: var(--neo-green); width: ${(t.enrolledCount / t.maxSlots) * 100}%; height: 100%;"></div>
-              </div>
-              <div style="display: flex; gap: 0.6rem;">
-                <button class="neo-btn btn-sm btn-primary btn-enroll-tourn" data-id="${t.id}" style="flex: 1;">
-                  Enroll Now (+⚡)
-                </button>
-                <button class="neo-btn btn-sm btn-outline btn-share-tourn" data-link="${t.inviteLink}">
-                  🔗 Share
-                </button>
-              </div>
-            </div>
-          `).join('')}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 style="font-weight: 800; font-size: 1.4rem;">🏆 Active Tournaments</h2>
+          ${data.isAdmin(state.currentUser.email) ? `
+            <button class="neo-btn btn-sm btn-primary" id="btn-arena-add-tourn">+ Add Tournament</button>
+          ` : ''}
         </div>
+        ${state.tournaments.length === 0 ? `
+          <div class="neo-card" style="text-align: center; padding: 2.5rem 1rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🏆</div>
+            <h3 style="font-weight: 800; font-size: 1.15rem;">No Active Tournaments Scheduled</h3>
+            <p style="color: #6b7280; font-size: 0.85rem; margin-top: 0.25rem;">
+              Check back soon or participate in the Speed Arena mini-games above to win Sparks!
+            </p>
+          </div>
+        ` : `
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
+            ${state.tournaments.map(t => `
+              <div class="neo-card" style="padding: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                  <span class="status-pill ${t.mode === 'SOLO' ? 'processing' : 'completed'}">${t.mode} TOURNAMENT</span>
+                  <span style="font-family: var(--font-mono); font-weight: 800; color: var(--neo-orange); font-size: 1.1rem;">
+                    Prize: ⚡ ${t.prizePoolSparks.toLocaleString()}
+                  </span>
+                </div>
+                <h3 style="font-weight: 800; font-size: 1.2rem;">${t.title}</h3>
+                <div style="font-size: 0.85rem; color: #6b7280; margin: 0.4rem 0 1rem 0;">
+                  Room Code: <strong>${t.roomCode}</strong> • Slots: ${t.enrolledCount}/${t.maxSlots} enrolled
+                </div>
+                <div style="background: #e5e7eb; height: 10px; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--neo-border); margin-bottom: 1rem;">
+                  <div style="background: var(--neo-green); width: ${(t.enrolledCount / t.maxSlots) * 100}%; height: 100%;"></div>
+                </div>
+                <div style="display: flex; gap: 0.6rem;">
+                  <button class="neo-btn btn-sm btn-primary btn-enroll-tourn" data-id="${t.id}" style="flex: 1;">
+                    Enroll Now (+⚡)
+                  </button>
+                  <button class="neo-btn btn-sm btn-outline btn-share-tourn" data-link="${t.inviteLink}">
+                    🔗 Share
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
       </div>
 
       <!-- Earn Tasks Section -->
       <div>
-        <h2 style="font-weight: 800; font-size: 1.4rem; margin-bottom: 1rem;">📋 Earn Tasks (Proof Submissions)</h2>
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
-          ${state.tasks.map(task => `
-            <div class="neo-card" style="padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-              <div style="flex: 1; min-width: 260px;">
-                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem;">
-                  <h3 style="font-weight: 800; font-size: 1.1rem;">${task.title}</h3>
-                  <span class="status-pill completed">+${task.rewardCoins} ${task.rewardType === 'WALLET' ? '₹ Cash' : 'Sparks'}</span>
-                </div>
-                <p style="font-size: 0.85rem; color: #4b5563;">${task.description}</p>
-                <div style="font-size: 0.78rem; color: #6b7280; margin-top: 0.4rem;">
-                  Proof Type Required: <strong>${task.proofType}</strong> (${task.extractorHint})
-                </div>
-              </div>
-              <div>
-                <button class="neo-btn btn-sm btn-secondary btn-submit-task" data-id="${task.id}">
-                  📤 Submit Proof
-                </button>
-              </div>
-            </div>
-          `).join('')}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 style="font-weight: 800; font-size: 1.4rem;">📋 Earn Tasks (Proof Submissions)</h2>
+          ${data.isAdmin(state.currentUser.email) ? `
+            <button class="neo-btn btn-sm btn-secondary" id="btn-arena-add-task">+ Add Task</button>
+          ` : ''}
         </div>
+        ${state.tasks.length === 0 ? `
+          <div class="neo-card" style="text-align: center; padding: 2.5rem 1rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📋</div>
+            <h3 style="font-weight: 800; font-size: 1.15rem;">No Tasks Available Currently</h3>
+            <p style="color: #6b7280; font-size: 0.85rem; margin-top: 0.25rem;">
+              New promotional deals and proof verification tasks will be published here.
+            </p>
+          </div>
+        ` : `
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            ${state.tasks.map(task => `
+              <div class="neo-card" style="padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div style="flex: 1; min-width: 260px;">
+                  <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem;">
+                    <h3 style="font-weight: 800; font-size: 1.1rem;">${task.title}</h3>
+                    <span class="status-pill completed">+${task.rewardCoins} ${task.rewardType === 'WALLET' ? '₹ Cash' : 'Sparks'}</span>
+                  </div>
+                  <p style="font-size: 0.85rem; color: #4b5563;">${task.description}</p>
+                  <div style="font-size: 0.78rem; color: #6b7280; margin-top: 0.4rem;">
+                    Proof Type Required: <strong>${task.proofType}</strong> (${task.extractorHint})
+                  </div>
+                </div>
+                <div>
+                  <button class="neo-btn btn-sm btn-secondary btn-submit-task" data-id="${task.id}">
+                    📤 Submit Proof
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
       </div>
     `;
 
@@ -1313,6 +1374,47 @@
         const taskId = btn.getAttribute('data-id');
         openTaskSubmissionModal(taskId);
       });
+    });
+
+    document.getElementById('btn-arena-add-tourn')?.addEventListener('click', () => {
+      const title = prompt('Enter Tournament Title (e.g. Weekend Reflex Showdown):');
+      if (title) {
+        state.tournaments.push({
+          id: `tourn_${Date.now()}`,
+          title: title.trim(),
+          gameType: 'REACTION',
+          mode: 'SOLO',
+          prizePoolSparks: 5000,
+          roomCode: `ARENA-${Math.floor(100 + Math.random() * 900)}`,
+          inviteLink: `https://redeemhub.in/arena?code=${Date.now()}`,
+          maxSlots: 50,
+          enrolledCount: 0,
+          isActive: true
+        });
+        data.save();
+        showToast('Created new tournament!', 'success');
+        renderArenaScreen(container);
+      }
+    });
+
+    document.getElementById('btn-arena-add-task')?.addEventListener('click', () => {
+      const title = prompt('Enter Task Title:');
+      const desc = prompt('Enter Task Description:');
+      if (title && desc) {
+        state.tasks.push({
+          id: `task_${Date.now()}`,
+          title: title.trim(),
+          description: desc.trim(),
+          rewardCoins: 150,
+          rewardType: 'COINS',
+          proofType: 'IMAGE',
+          extractorHint: 'Upload screenshot proof',
+          isCompleted: false
+        });
+        data.save();
+        showToast('Created new earning task!', 'success');
+        renderArenaScreen(container);
+      }
     });
   }
 
@@ -1813,8 +1915,10 @@
           </h1>
           <p style="color: #6b7280; font-size: 0.95rem;">Authenticated as ${state.currentUser.email} (Full Root Access)</p>
         </div>
-        <div style="display: flex; gap: 0.6rem;">
-          <button class="neo-btn btn-sm btn-primary" id="btn-admin-add-voucher">+ Add Voucher Codes</button>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+          <button class="neo-btn btn-sm btn-primary" id="btn-admin-add-prod-header">+ Add Product</button>
+          <button class="neo-btn btn-sm btn-secondary" id="btn-admin-add-voucher">+ Add Codes</button>
+          <button class="neo-btn btn-sm btn-red" id="btn-admin-purge-all">🗑️ Purge All Data</button>
           <button class="neo-btn btn-sm btn-outline" id="btn-admin-exit">Exit Admin</button>
         </div>
       </div>
@@ -1823,6 +1927,9 @@
       <div class="category-chips-row" style="margin-bottom: 1.5rem;">
         <button class="category-chip-btn ${activeAdminTab === 'APPROVALS' ? 'active' : ''}" data-atab="APPROVALS">
           ⏳ Order Approvals (${pendingOrders.length})
+        </button>
+        <button class="category-chip-btn ${activeAdminTab === 'CATALOG' ? 'active' : ''}" data-atab="CATALOG">
+          🏷️ Catalog Products (${state.products.length})
         </button>
         <button class="category-chip-btn ${activeAdminTab === 'INVENTORY' ? 'active' : ''}" data-atab="INVENTORY">
           📦 Inventory Vault (${availableCount} Free)
@@ -1842,7 +1949,15 @@
     `;
 
     document.getElementById('btn-admin-exit')?.addEventListener('click', () => switchScreen('STORE'));
+    document.getElementById('btn-admin-add-prod-header')?.addEventListener('click', openAddProductModal);
     document.getElementById('btn-admin-add-voucher')?.addEventListener('click', openAddVoucherModal);
+    document.getElementById('btn-admin-purge-all')?.addEventListener('click', () => {
+      if (confirm('Are you sure you want to purge all data? This will reset all products, inventory, orders, tasks, and balances to zero.')) {
+        data.purgeAllData();
+        showToast('All sample data completely purged from system!', 'info');
+        renderApp();
+      }
+    });
 
     container.querySelectorAll('.category-chip-btn[data-atab]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1856,6 +1971,8 @@
 
     if (activeAdminTab === 'APPROVALS') {
       renderAdminApprovalsTab(tabContent, pendingOrders);
+    } else if (activeAdminTab === 'CATALOG') {
+      renderAdminCatalogTab(tabContent);
     } else if (activeAdminTab === 'INVENTORY') {
       renderAdminInventoryTab(tabContent);
     } else if (activeAdminTab === 'UPI') {
@@ -1960,6 +2077,57 @@
           showToast(`Order #${order.id} marked as cancelled.`, 'info');
           renderAdminScreen(document.getElementById('screen-view-container'));
         }
+      });
+    });
+  }
+
+  function renderAdminCatalogTab(container) {
+    container.innerHTML = `
+      <div class="neo-card" style="padding: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+          <h3 style="font-weight: 800; font-size: 1.25rem;">Catalog Products (${state.products.length})</h3>
+          <button class="neo-btn btn-sm btn-primary" id="btn-admin-add-prod-inner">+ Add New Product</button>
+        </div>
+
+        ${state.products.length === 0 ? `
+          <div style="text-align: center; padding: 2.5rem 1rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📦</div>
+            <div style="font-weight: 800; font-size: 1.15rem;">No Products Added to Catalog</div>
+            <p style="color: #6b7280; font-size: 0.85rem; margin-top: 0.25rem;">Click '+ Add New Product' to list a real gift card or voucher.</p>
+          </div>
+        ` : `
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            ${state.products.map(p => `
+              <div class="neo-card inset-panel" style="padding: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 1.5rem;">${p.icon}</span>
+                    <strong style="font-size: 1.15rem;">${p.title}</strong>
+                    <span class="status-pill completed">${p.badge}</span>
+                  </div>
+                  <div style="font-size: 0.85rem; color: #4b5563; margin-top: 0.25rem;">
+                    Brand: <strong>${p.brand}</strong> • Variants: ${p.variants.length} • Total Stock: ${p.variants.reduce((s, v) => s + v.stockCount, 0)} cards
+                  </div>
+                </div>
+                <div>
+                  <button class="neo-btn btn-sm btn-red btn-delete-product" data-id="${p.id}">🗑️ Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
+
+    document.getElementById('btn-admin-add-prod-inner')?.addEventListener('click', openAddProductModal);
+
+    container.querySelectorAll('.btn-delete-product').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        state.products = state.products.filter(p => p.id !== id);
+        data.save();
+        showToast('Product deleted from catalog.', 'info');
+        renderAdminScreen(document.getElementById('screen-view-container'));
       });
     });
   }
@@ -2187,6 +2355,67 @@
       document.getElementById('input-broadcast-title').value = '';
       document.getElementById('input-broadcast-msg').value = '';
     });
+  }
+
+  function openAddProductModal() {
+    const title = prompt('Enter Product Title (e.g. Google Play Gift Card):');
+    if (!title || !title.trim()) return;
+    const brand = prompt('Enter Brand Name (e.g. Google, Amazon, Steam):', 'Digital');
+    const denomStr = prompt('Enter Denomination MRP (INR, e.g. 100):', '100');
+    const priceStr = prompt('Enter Selling Price (INR, e.g. 95):', '95');
+    const stockStr = prompt('Enter Initial Stock Count (e.g. 10):', '10');
+
+    const denom = parseInt(denomStr) || 100;
+    const price = parseInt(priceStr) || 95;
+    const stock = parseInt(stockStr) || 10;
+    const discount = Math.max(0, Math.round(((denom - price) / denom) * 100));
+
+    const prodId = `prod_${Date.now()}`;
+    const varId = `var_${Date.now()}`;
+
+    const newProd = {
+      id: prodId,
+      categoryId: 'cat_gaming',
+      title: title.trim(),
+      brand: (brand || 'Digital').trim(),
+      badge: 'NEW',
+      rating: 5.0,
+      description: `Official digital voucher for ${title.trim()} with instant delivery.`,
+      gradientStart: '#1e1b4b',
+      gradientEnd: '#4338ca',
+      icon: '🎁',
+      variants: [
+        {
+          id: varId,
+          denominationInr: denom,
+          priceInr: price,
+          discountPercent: discount,
+          stockCount: stock,
+          promoOffer: 'NONE'
+        }
+      ]
+    };
+
+    state.products.push(newProd);
+
+    // Pre-create voucher codes in Vault for the added stock
+    for (let i = 1; i <= stock; i++) {
+      state.inventoryCodes.push({
+        id: `code_${varId}_${i}`,
+        variantId: varId,
+        productId: prodId,
+        code: `${(brand || 'CODE').substring(0, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+        pin: String(Math.floor(1000 + Math.random() * 9000)),
+        expirationDate: '31 Dec 2027',
+        status: 'AVAILABLE',
+        orderId: null,
+        assignedAt: null
+      });
+    }
+
+    data.save();
+    showToast(`Added '${title.trim()}' with ${stock} codes to Vault!`, 'success');
+    renderApp();
   }
 
   function openAddVoucherModal() {
