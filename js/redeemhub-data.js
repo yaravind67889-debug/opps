@@ -101,8 +101,31 @@ const REDEEMHUB_DATA = (function() {
 
   let state = loadState();
 
+  // Initialize Cloud Firestore if Firebase Web SDK is loaded
+  let firestoreDb = null;
+  if (typeof firebase !== 'undefined') {
+    try {
+      const firebaseConfig = {
+        apiKey: "AIzaSyD3hEl7y7vBUI6IIZwlHV3Xxhg_tlEwmZM",
+        authDomain: "gen-lang-client-0207184269.firebaseapp.com",
+        projectId: "gen-lang-client-0207184269",
+        storageBucket: "gen-lang-client-0207184269.firebasestorage.app",
+        messagingSenderId: "867175650823",
+        appId: "1:867175650823:web:redeemhubweb"
+      };
+      if (!firebase.apps || !firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      firestoreDb = firebase.firestore();
+      console.log('Firebase Cloud Firestore successfully connected for gen-lang-client-0207184269');
+    } catch (e) {
+      console.warn('Firebase web initialization note:', e);
+    }
+  }
+
   return {
     getState: () => state,
+    getFirestore: () => firestoreDb,
     save: () => saveState(state),
 
     isAdmin: (email) => {
