@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account profile and wallet data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Unique user identifier matching request.auth.uid" },
+        "name": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Registered email address" },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"], "description": "User role in the system" },
+        "status": { "type": "string", "enum": ["ACTIVE", "VERIFIED"], "description": "Account status" },
+        "walletBalanceInr": { "type": "integer", "description": "Current wallet balance in INR" },
+        "sparks": { "type": "integer", "description": "Earned Sparks loyalty balance" },
+        "tasksCompletedCount": { "type": "integer", "description": "Completed tasks counter" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "name", "email", "role", "status", "walletBalanceInr", "sparks", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Gift card order with transactional UPI or Wallet details and encrypted inventory code.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "customerEmail": { "type": "string", "description": "Customer email" },
+        "idempotencyKey": { "type": "string", "description": "Unique idempotency key" },
+        "variantId": { "type": "string", "description": "Product variant identifier" },
+        "productTitle": { "type": "string", "description": "Gift card brand and title" },
+        "denomination": { "type": "integer", "description": "Voucher face value denomination in INR" },
+        "quantity": { "type": "integer", "description": "Quantity purchased" },
+        "totalAmountInr": { "type": "integer", "description": "Total payable amount in INR" },
+        "assignedUpiAccountId": { "type": "string", "description": "Assigned receiving UPI account ID" },
+        "assignedUpiVpa": { "type": "string", "description": "Assigned UPI VPA address" },
+        "utrNumber": { "type": "string", "description": "Submitted 12-digit UPI UTR reference number" },
+        "screenshotAttached": { "type": "boolean", "description": "Whether receipt screenshot was provided" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSING", "COMPLETED", "CANCELLED", "EXPIRED"], "description": "Order lifecycle status" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "WALLET"], "description": "Payment method selected" },
+        "sparksUsed": { "type": "integer", "description": "Sparks redeemed on this order" },
+        "sparksDiscountInr": { "type": "integer", "description": "Discount applied in INR from Sparks" },
+        "walletPaidInr": { "type": "integer", "description": "Amount paid using wallet balance in INR" },
+        "codeExpirationDate": { "type": "string", "description": "Optional voucher code expiration date string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order creation server timestamp" },
+        "expiresAt": { "type": "integer", "description": "Epoch timestamp of order reservation expiry" },
+        "completedAt": { "type": "integer", "description": "Epoch timestamp when order completed" },
+        "revealedCode": { "type": "string", "description": "Encrypted voucher code (AES-256 payload)" },
+        "recipientEmail": { "type": "string", "description": "Recipient email for gifted vouchers" }
+      },
+      "required": ["userId", "customerEmail", "idempotencyKey", "variantId", "productTitle", "denomination", "quantity", "totalAmountInr", "assignedUpiAccountId", "assignedUpiVpa", "status", "paymentMethod", "sparksUsed", "sparksDiscountInr", "createdAt", "expiresAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Storefront catalog category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category name" },
+        "iconName": { "type": "string", "description": "Icon vector symbol name" },
+        "colorHex": { "type": "string", "description": "Hex color string" },
+        "productCount": { "type": "integer", "description": "Number of active products in category" }
+      },
+      "required": ["name", "iconName", "colorHex", "productCount"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Gift card product item.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "description": "Category reference ID" },
+        "title": { "type": "string", "description": "Brand and title" },
+        "description": { "type": "string", "description": "Product details" },
+        "brand": { "type": "string", "description": "Brand name" },
+        "badge": { "type": "string", "description": "Highlight badge" },
+        "rating": { "type": "number", "description": "Customer rating score" },
+        "colorGradientStart": { "type": "string", "description": "Gradient start hex" },
+        "colorGradientEnd": { "type": "string", "description": "Gradient end hex" },
+        "imageUrl": { "type": "string", "description": "Optional product artwork URL" },
+        "isActive": { "type": "boolean", "description": "Active in storefront" }
+      },
+      "required": ["categoryId", "title", "description", "brand", "badge", "rating", "isActive"]
+    },
+    "ProductVariant": {
+      "title": "ProductVariant",
+      "description": "Gift card denomination and pricing variant.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "denominationInr": { "type": "integer" },
+        "discountPercent": { "type": "integer" },
+        "priceInr": { "type": "integer" },
+        "stockCount": { "type": "integer" },
+        "promoOffer": { "type": "string" }
+      },
+      "required": ["productId", "denominationInr", "discountPercent", "priceInr", "stockCount"]
+    },
+    "InventoryCode": {
+      "title": "InventoryCode",
+      "description": "AES-256 encrypted voucher code in inventory.",
+      "type": "object",
+      "properties": {
+        "variantId": { "type": "string" },
+        "encryptedCode": { "type": "string" },
+        "hmacFingerprint": { "type": "string" },
+        "expirationDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "RESERVED", "REDEEMED", "DELIVERED", "REVOKED"] },
+        "orderId": { "type": "string" },
+        "assignedAt": { "type": "integer" }
+      },
+      "required": ["variantId", "encryptedCode", "hmacFingerprint", "expirationDate", "status"]
+    },
+    "UpiAccount": {
+      "title": "UpiAccount",
+      "description": "Merchant receiving UPI account configured for round-robin rotation.",
+      "type": "object",
+      "properties": {
+        "accountName": { "type": "string", "description": "Account friendly name" },
+        "upiVpa": { "type": "string", "description": "UPI Virtual Payment Address" },
+        "bankName": { "type": "string", "description": "Bank entity name" },
+        "isActive": { "type": "boolean", "description": "Whether currently in rotation" },
+        "priorityOrder": { "type": "integer", "description": "Priority order index" },
+        "receivedOrderCount": { "type": "integer", "description": "Assigned order count" }
+      },
+      "required": ["accountName", "upiVpa", "bankName", "isActive", "priorityOrder", "receivedOrderCount"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "User wallet credit/debit ledger record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "integer" },
+        "type": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["userId", "title", "amount", "type", "timestamp"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped notification item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["userId", "title", "message", "type", "isRead", "timestamp"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Reward task configured by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardType": { "type": "string" },
+        "rewardAmount": { "type": "integer" },
+        "category": { "type": "string" },
+        "proofType": { "type": "string" },
+        "extractorHint": { "type": "string" },
+        "isCompleted": { "type": "boolean" }
+      },
+      "required": ["title", "description", "rewardCoins", "category", "isCompleted"]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "User-submitted task proof awaiting admin review.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "proofContent": { "type": "string" },
+        "proofType": { "type": "string", "enum": ["TEXT", "IMAGE"] },
+        "extractorHint": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardType": { "type": "string" },
+        "rewardAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["taskId", "userId", "userEmail", "taskTitle", "proofContent", "proofType", "status", "timestamp"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Arena tournament event.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "gameType": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SOLO", "GROUP"] },
+        "prizePoolSparks": { "type": "integer" },
+        "roomCode": { "type": "string" },
+        "inviteLink": { "type": "string" },
+        "maxSlots": { "type": "integer" },
+        "enrolledCount": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["title", "gameType", "mode", "prizePoolSparks", "maxSlots", "enrolledCount", "isActive", "createdAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Speed Arena mini-game leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "gameType": { "type": "string", "enum": ["REACTION", "MATH"] },
+        "score": { "type": "integer" },
+        "rating": { "type": "string" },
+        "challengeToken": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["gameType", "score", "rating", "challengeToken", "timestamp"]
+    },
+    "HeroBanner": {
+      "title": "HeroBanner",
+      "description": "Promotional storefront hero carousel banner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "badge": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["title", "subtitle", "badge", "imageUrl", "sortOrder", "isActive"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Application-wide configuration settings.",
+      "type": "object",
+      "properties": {
+        "sparksMaxDiscountPercent": { "type": "integer" },
+        "carouselIntervalSeconds": { "type": "integer" }
+      }
+    },
+    "LeaderboardProfile": {
+      "title": "LeaderboardProfile",
+      "description": "PII-free public Store Top Performers leaderboard projection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "sparks": { "type": "integer" },
+        "tasksCompletedCount": { "type": "integer" },
+        "combinedScore": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["userId", "displayName", "sparks", "tasksCompletedCount", "combinedScore", "updatedAt"]
+    },
+    "AdminAlert": {
+      "title": "AdminAlert",
+      "description": "Critical admin attention alert routed exclusively to yaravind67889@gmail.com.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "alertType": { "type": "string", "enum": ["ORDER_APPROVAL", "TASK_PROOF", "UPI_LIMIT", "UPI_EXHAUSTED", "LOW_STOCK", "SYSTEM"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "targetTab": { "type": "string", "enum": ["APPROVALS", "TASKS", "UPI", "INVENTORY", "SETTINGS"] },
+        "isRead": { "type": "boolean" },
+        "triggeredByUid": { "type": "string" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["id", "alertType", "title", "message", "targetTab", "isRead", "triggeredByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile and wallet storage."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "User purchases and pending UPI submissions."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Catalog categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalog gift cards and vouchers."
+    },
+    "/product_variants/{variantId}": {
+      "schema": { "$ref": "#/entities/ProductVariant" },
+      "description": "Product denomination variants."
+    },
+    "/inventory_codes/{codeId}": {
+      "schema": { "$ref": "#/entities/InventoryCode" },
+      "description": "Encrypted voucher inventory codes."
+    },
+    "/upi_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UpiAccount" },
+      "description": "Receiving UPI bank accounts."
+    },
+    "/wallet_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "User wallet ledger transactions."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Reward tasks."
+    },
+    "/task_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/TaskSubmission" },
+      "description": "User-submitted task proofs."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Arena tournaments."
+    },
+    "/game_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Speed Arena leaderboard scores."
+    },
+    "/hero_banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/HeroBanner" },
+      "description": "Storefront hero carousel banners."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "System configuration settings."
+    },
+    "/leaderboard_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardProfile" },
+      "description": "PII-free Top Performers leaderboard rankings."
+    },
+    "/admin_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AdminAlert" },
+      "description": "Admin attention alerts visible only to yaravind67889@gmail.com."
+    }
+  }
+}

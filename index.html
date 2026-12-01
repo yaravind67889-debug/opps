@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RedeemHub - Instant Digital Gift Cards & Vouchers</title>
+  
+  <!-- Favicon and Brand Icons -->
+  <link rel="icon" type="image/png" href="assets/ic_redeemhub_icon.png">
+  <link rel="apple-touch-icon" href="assets/ic_app_logo.png">
+
+  <!-- Plus Jakarta Sans & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Core Neo-Brutalist CSS Stylesheet -->
+  <link rel="stylesheet" href="css/redeemhub.css">
+</head>
+<body>
+
+  <!-- Top Admin Alert Banner (Dynamic) -->
+  <div class="top-admin-alert-banner hidden" id="top-admin-banner"></div>
+
+  <!-- Header / Top Navbar -->
+  <header class="neo-navbar">
+    <div class="neo-nav-container">
+      
+      <!-- Brand Logo -->
+      <a href="#store" class="brand-badge" onclick="RedeemHub.switchScreen('STORE')">
+        <div class="brand-logo-box">
+          <img src="assets/ic_app_logo.png" alt="RedeemHub" onerror="this.src='assets/ic_redeemhub_icon.png'">
+        </div>
+        <div>
+          <span>RedeemHub</span>
+          <span class="brand-text-sub">Vault</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <nav class="desktop-nav-links">
+        <button class="nav-tab-btn active" data-screen="STORE">
+          <span>🛍️</span> Storefront
+        </button>
+        <button class="nav-tab-btn" data-screen="ORDERS">
+          <span>🔐</span> Vault & Orders
+        </button>
+        <button class="nav-tab-btn" data-screen="ARENA">
+          <span>⚡</span> Speed Arena
+        </button>
+        <button class="nav-tab-btn" data-screen="DASHBOARD">
+          <span>👤</span> Dashboard
+        </button>
+        <button class="nav-tab-btn admin-tab admin-nav-item" data-screen="ADMIN" style="display: none;">
+          <span>🛡️</span> Admin Suite
+        </button>
+      </nav>
+
+      <!-- Header Actions (Sparks, Wallet, Cart, Notifications, User) -->
+      <div class="header-actions">
+        <!-- Sparks Balance Chip -->
+        <div class="neo-chip sparks-chip" id="header-sparks-badge" title="Your Sparks Balance (100 Sparks = ₹1 cash discount)">
+          ⚡ 0 Sparks
+        </div>
+
+        <!-- Wallet Balance Chip -->
+        <div class="neo-chip wallet-chip" id="header-wallet-badge" title="In-App Wallet Balance">
+          ₹0
+        </div>
+
+        <!-- Cart Button -->
+        <button class="neo-chip icon-btn-badge" id="header-cart-btn" aria-label="Shopping Cart">
+          <span>🛒</span>
+          <span class="badge-count" id="header-cart-badge" style="display: none;">0</span>
+        </button>
+
+        <!-- Notification Bell -->
+        <button class="neo-chip" id="header-notif-btn" aria-label="Notifications">
+          <span>🔔</span>
+        </button>
+
+        <!-- Account / Switcher -->
+        <div class="neo-chip" id="header-user-btn" style="cursor: pointer;">
+          <span id="header-role-badge" class="status-pill completed">USER</span>
+          <span id="header-user-name" style="font-size: 0.82rem; margin-left: 2px;">User</span>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main class="main-wrapper">
+    <div id="screen-view-container">
+      <!-- Dynamically Rendered by redeemhub-app.js (STORE, ORDERS, ARENA, DASHBOARD, ADMIN) -->
+    </div>
+  </main>
+
+  <!-- Slide-Over Drawer: Cart -->
+  <div class="slide-drawer" id="cart-drawer">
+    <div class="drawer-header">
+      <div style="font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>🛒</span> Your Cart
+      </div>
+      <button class="modal-close-btn" id="btn-close-cart-drawer">✕</button>
+    </div>
+    <div class="drawer-content" id="cart-drawer-items">
+      <!-- Items dynamically injected -->
+    </div>
+    <div class="drawer-footer" id="cart-drawer-total-box">
+      <!-- Total and checkout CTA -->
+    </div>
+  </div>
+
+  <!-- Modal: Product Details -->
+  <div class="modal-overlay" id="product-detail-modal">
+    <div class="neo-modal-content" id="product-detail-content"></div>
+  </div>
+
+  <!-- Modal: UPI Checkout -->
+  <div class="modal-overlay" id="upi-checkout-modal">
+    <div class="neo-modal-content" id="upi-checkout-content"></div>
+  </div>
+
+  <!-- Modal: Code Reveal Scratch Card -->
+  <div class="modal-overlay" id="code-reveal-modal">
+    <div class="neo-modal-content" id="code-reveal-content"></div>
+  </div>
+
+  <!-- Modal: Mini Games (Reaction, Math, Gem Rush) -->
+  <div class="modal-overlay" id="game-modal">
+    <div class="neo-modal-content" id="game-modal-content"></div>
+  </div>
+
+  <!-- Modal: Task Proof Submission -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="neo-modal-content" id="task-modal-content"></div>
+  </div>
+
+  <!-- Modal: Switch Demo Account & Leaderboard -->
+  <div class="modal-overlay" id="account-modal">
+    <div class="neo-modal-content" id="account-modal-content"></div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Mobile Bottom Navigation Bar (Matching Android Bottom Navigation) -->
+  <nav class="mobile-bottom-nav">
+    <div class="bottom-nav-grid">
+      <button class="bottom-nav-link active" data-screen="STORE">
+        <span class="bottom-nav-icon">🛍️</span>
+        <span>Store</span>
+      </button>
+      <button class="bottom-nav-link" data-screen="ORDERS">
+        <span class="bottom-nav-icon">🔐</span>
+        <span>Vault</span>
+      </button>
+      <button class="bottom-nav-link" data-screen="ARENA">
+        <span class="bottom-nav-icon">⚡</span>
+        <span>Arena</span>
+      </button>
+      <button class="bottom-nav-link" data-screen="DASHBOARD">
+        <span class="bottom-nav-icon">👤</span>
+        <span>Profile</span>
+      </button>
+      <button class="bottom-nav-link admin-nav-item" data-screen="ADMIN" style="display: none;">
+        <span class="bottom-nav-icon">🛡️</span>
+        <span>Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Scripts -->
+  <script src="js/redeemhub-data.js"></script>
+  <script src="js/redeemhub-app.js"></script>
+</body>
+</html>

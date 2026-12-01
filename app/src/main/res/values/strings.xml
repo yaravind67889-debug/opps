@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">RedeemHub</string>
+    <string name="admin_alerts_channel_name">Admin Attention Alerts</string>
+    <string name="admin_alerts_enable_prompt">Enable push notifications for incoming payment approvals, task proofs, UPI daily limits, and stock warnings.</string>
+</resources>
